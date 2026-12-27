@@ -494358,25 +494358,54 @@ local function __yokai_install_god_bait_status()
         end)
     end
 
-    -- === Mutual Exclusion: only one active ===
-    local previousMode = nil
+    -- === Mutual Exclusion with restore ===
+    local wasRage, wasGod, wasBait, wasFake = false, false, false, false
+    local savedMode = nil
+    local restoring = false
     local function handleExclusion()
+        if restoring then return end
         local t = rawget(env, "Toggles")
         if type(t) ~= "table" then return end
         local rageOn = t.ragebot_enabled and t.ragebot_enabled.Value == true
         local godOn = t.yurei_god_mode and t.yurei_god_mode.Value == true
         local baitOn = t.yurei_baiting and t.yurei_baiting.Value == true
         local fakeOn = t.yurei_fake_pos and t.yurei_fake_pos.Value == true
-        local current = rageOn and "rage" or (godOn and "god" or (baitOn and "bait" or (fakeOn and "fake" or nil)))
-        if current and current ~= previousMode then
-            if current ~= "rage" and rageOn then pcall(function() t.ragebot_enabled:SetValue(false) end) end
-            if current ~= "god" and godOn then pcall(function() t.yurei_god_mode:SetValue(false) end) end
-            if current ~= "bait" and baitOn then pcall(function() t.yurei_baiting:SetValue(false) end) end
-            if current ~= "fake" and fakeOn then pcall(function() t.yurei_fake_pos:SetValue(false) end) end
-            previousMode = current
-        elseif not current and previousMode then
-            previousMode = nil
+        local justOn = nil
+        if fakeOn and not wasFake then justOn = "fake"
+        elseif baitOn and not wasBait then justOn = "bait"
+        elseif godOn and not wasGod then justOn = "god"
+        elseif rageOn and not wasRage then justOn = "rage"
         end
+        local justOff = nil
+        if not fakeOn and wasFake then justOff = "fake"
+        elseif not baitOn and wasBait then justOff = "bait"
+        elseif not godOn and wasGod then justOff = "god"
+        elseif not rageOn and wasRage then justOff = "rage"
+        end
+        if justOn then
+            if wasRage and justOn ~= "rage" then savedMode = "rage"
+            elseif wasGod and justOn ~= "god" then savedMode = "god"
+            elseif wasBait and justOn ~= "bait" then savedMode = "bait"
+            elseif wasFake and justOn ~= "fake" then savedMode = "fake"
+            end
+            if justOn ~= "rage" and rageOn then pcall(function() t.ragebot_enabled:SetValue(false) end) end
+            if justOn ~= "god" and godOn then pcall(function() t.yurei_god_mode:SetValue(false) end) end
+            if justOn ~= "bait" and baitOn then pcall(function() t.yurei_baiting:SetValue(false) end) end
+            if justOn ~= "fake" and fakeOn then pcall(function() t.yurei_fake_pos:SetValue(false) end) end
+        elseif justOff and savedMode and not rageOn and not godOn and not baitOn and not fakeOn then
+            restoring = true
+            if savedMode == "rage" then pcall(function() t.ragebot_enabled:SetValue(true) end)
+            elseif savedMode == "god" then pcall(function() t.yurei_god_mode:SetValue(true) end)
+            elseif savedMode == "bait" then pcall(function() t.yurei_baiting:SetValue(true) end)
+            elseif savedMode == "fake" then pcall(function() t.yurei_fake_pos:SetValue(true) end)
+            end
+            savedMode = nil
+            restoring = false
+        end
+        wasRage = t.ragebot_enabled and t.ragebot_enabled.Value == true
+        wasGod = t.yurei_god_mode and t.yurei_god_mode.Value == true
+        wasBait = t.yurei_baiting and t.yurei_baiting.Value == true
+        wasFake = t.yurei_fake_pos and t.yurei_fake_pos.Value == true
     end
 
     -- === Status indicator (like the image) ===
