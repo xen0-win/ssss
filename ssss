@@ -494194,6 +494194,11 @@ local function __yokai_install_mobile_fly()
     if not toggle then return end
     rawset(env, '__YOKAI_MOBILE_FLY_SET', setEnabled)
     
+    -- Force fly off on startup (even if toggle is on)
+    if toggle.Value == true then
+        pcall(function() toggle:SetValue(false) end)
+    end
+    
     -- Mobile fly pause keybind (pauses function, doesn't turn off toggle)
     local flyPaused = false
     local flyKeyCode = nil
@@ -494231,8 +494236,14 @@ local function __yokai_install_mobile_fly()
         fly:OnChanged(function(value) if value and active then toggle:SetValue(false) end end)
     end
     characterConnection = player.CharacterAdded:Connect(function()
+        local wasActive = active
         stop()
-        if active then task.defer(function() task.wait(0.2); if active then start() end end) end
+        if wasActive and not flyPaused then
+            task.defer(function()
+                task.wait(0.3)
+                if active then start() end
+            end)
+        end
     end)
     if typeof(library.ScreenGui) == 'Instance' then
         library.ScreenGui.Destroying:Connect(function()
