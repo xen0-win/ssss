@@ -494193,6 +494193,16 @@ local function __yokai_install_mobile_fly()
     local toggle = toggles.movement_mobile_fly
     if not toggle then return end
     rawset(env, '__YOKAI_MOBILE_FLY_SET', setEnabled)
+    
+    -- Add keybind to mobile fly toggle
+    if type(toggle.AddKeyPicker) == "function" then
+        pcall(function()
+            toggle:AddKeyPicker("mobile_fly_key", {
+                Default = "...", Mode = "Toggle", Modes = { "Toggle" },
+                SyncToggleState = true, Text = "Mobile Fly",
+            })
+        end)
+    end
     if type(fly.OnChanged) == 'function' then
         fly:OnChanged(function(value) if value and active then toggle:SetValue(false) end end)
     end
@@ -494421,7 +494431,7 @@ local function __yokai_install_god_bait_status()
         statusLabel.Position = UDim2.new(0.5, 0, 0.5, 30)
         statusLabel.Size = UDim2.fromOffset(200, 20)
         statusLabel.Font = Enum.Font.Code
-        statusLabel.TextSize = 14
+        statusLabel.TextSize = 12
         statusLabel.TextColor3 = Color3.new(1, 1, 1)
         statusLabel.TextStrokeTransparency = 0
         statusLabel.TextStrokeColor3 = Color3.new(0, 0, 0)
